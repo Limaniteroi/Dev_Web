@@ -20,16 +20,28 @@ spring:
       default-requeue-rejected: false
   http.client:
     connect-timeout: 10s
-    # Modelo local: até ~2 min gerando + ~1 min carregando na 1ª chamada
+    # Ollama local: até ~2 min gerando + ~1 min carregando na 1ª chamada
     read-timeout: ${LLM_READ_TIMEOUT:300s}
   ai:
     model:
-      # A LLM roda localmente no Ollama
-      chat: ollama
+      # Provedor da LLM: google-genai (Gemini, API gratuita do Google, padrão) ou ollama (local)
+      chat: ${LLM_PROVIDER:google-genai}
       # Embeddings não são usados
       embedding: none
+      embedding.text: none
     # O retry é feito explicitamente pelo Worker (app.retry); desliga o retry interno do Spring AI
     retry.max-attempts: 1
+    google.genai:
+      # Chave gratuita gerada em https://aistudio.google.com/apikey (modo Gemini Developer API)
+      api-key: ${GEMINI_API_KEY:}
+      chat.options:
+        model: ${GEMINI_MODEL:gemini-3.5-flash}
+        temperature: 0.3
+        # Inclui os tokens de "thinking" do Gemini 2.5+, por isso é maior que o do Ollama
+        max-output-tokens: ${GEMINI_MAX_TOKENS:8192}
+        # 0 desliga o raciocínio prévio do gemini-3.5-flash (respostas mais rápidas).
+        # Vazio = padrão do modelo (necessário em modelos que não aceitam 0, ex.: *-pro)
+        thinking-budget: ${GEMINI_THINKING_BUDGET:0}
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       # never: o Worker sobe mesmo com o Ollama fora do ar (a falha vira retry + resposta de erro,
@@ -58,7 +70,7 @@ app:
     # Routing key por usuário: respostas.<userId>; respostas.queue usa o binding respostas.#
     answers-routing-key-prefix: respostas
   llm:
-    # Raciocínio prévio de modelos "thinking" (Qwen3.5 etc.). Ver OllamaTuningConfig.
+    # Só no Ollama: raciocínio prévio de modelos "thinking" (Qwen3.5 etc.). Ver OllamaTuningConfig.
     thinking: ${LLM_THINKING:false}
   retry:
     max-attempts: ${LLM_RETRY_MAX_ATTEMPTS:3}

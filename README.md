@@ -15,7 +15,7 @@ flowchart LR
     R[React<br/>frontend] -- "POST /api/perguntas<br/>(JWT)" --> G[Gateway<br/>Spring Boot]
     G -- "AMQP<br/>perguntas.exchange" --> QP[(perguntas.queue)]
     QP --> W[Worker<br/>Spring Boot sem Tomcat]
-    W -- "Spring AI<br/>(retry 3x / 2s)" --> L[LLM local<br/>Ollama]
+    W -- "Spring AI<br/>(retry 3x / 2s)" --> L[LLM<br/>Gemini ou Ollama]
     W -- "AMQP<br/>respostas.exchange" --> QR[(respostas.queue)]
     QR -- "@RabbitListener" --> G
     G -- "SSE (SseEmitter por userId)" --> R
@@ -56,39 +56,46 @@ flowchart LR
 
 ### Opção 1 — tudo em Docker (mais simples)
 
-Pré-requisitos: Docker Desktop e [Ollama para Windows](https://ollama.com/download), que usa a GPU.
+Pré-requisitos: Docker Desktop e uma chave **gratuita** da API do Gemini, gerada em
+[Google AI Studio](https://aistudio.google.com/apikey) (só precisa de uma conta Google).
+
+Crie um arquivo `.env` na raiz (não versionado) com a chave:
 
 ```bash
-ollama pull qwen3.5:4b        # ~3,4 GB, uma vez só
+GEMINI_API_KEY=sua-chave-aqui
+```
+
+```bash
 docker compose up -d --build
 ```
 
 Abra **http://127.0.0.1:3000** e entre com `aluno` / `senha123` (ou crie uma conta).
 Painel do RabbitMQ: http://127.0.0.1:15672 (`app` / `app`).
 
-**Modelo padrão: `qwen3.5:4b`.** Numa Radeon RX 570 (8 GB) gera ~17 tokens/s: uma resposta
-típica (~650 tokens) leva ~40 s, e a primeira chamada leva ~1 min a mais para carregar o modelo
-(depois ele fica 30 min em memória). É um modelo com *thinking*; o Worker desliga esse modo
-(`LLM_THINKING=false`), senão o modelo gasta o orçamento de tokens raciocinando e devolve
-resposta vazia.
+**LLM padrão: Gemini (`gemini-3.5-flash`)**, via `spring-ai-starter-model-google-genai`. Roda em
+qualquer notebook, porque o modelo fica nos servidores do Google: uma resposta leva poucos
+segundos. O raciocínio prévio (*thinking*) vem desligado (`GEMINI_THINKING_BUDGET=0`) para
+responder mais rápido. O plano gratuito tem limite de requisições por minuto e por dia (veja em
+AI Studio). Se ele estourar, o Worker tenta de novo e, se ainda falhar, avisa o usuário.
 
-Variações do Ollama (definidas num `.env` na raiz):
+Variações (definidas no `.env` da raiz):
 
 | Situação | Configuração | Observação |
 |---|---|---|
-| Sem Ollama instalado | `COMPOSE_OLLAMA_URL=http://ollama:11434` e rodar com `--profile ollama`; baixe o modelo com `docker compose exec ollama ollama pull qwen3.5:2b` | Ollama em Docker, só CPU: use `OLLAMA_MODEL=qwen3.5:2b` |
-| Outro modelo | `OLLAMA_MODEL=...` e `ollama pull` do modelo | ou `OLLAMA_PULL_STRATEGY=when_missing` para o Worker baixar ao iniciar |
+| Outro modelo do Gemini | `GEMINI_MODEL=gemini-3.1-flash-lite` (ou outro listado no AI Studio) | Alguns modelos (`*-pro`, `gemini-3.5-flash-lite`) não aceitam `thinkingBudget=0`: use `GEMINI_THINKING_BUDGET=` (vazio) |
+| LLM local, sem internet (Ollama no Windows, GPU) | `LLM_PROVIDER=ollama` e `ollama pull qwen3.5:4b` | ~40 s por resposta numa RX 570; pesado para notebook |
+| Ollama em Docker (só CPU) | `LLM_PROVIDER=ollama`, `COMPOSE_OLLAMA_URL=http://ollama:11434`, rodar com `--profile ollama` e `docker compose exec ollama ollama pull qwen3.5:2b` | use `OLLAMA_MODEL=qwen3.5:2b` |
 
 ### Opção 2 — desenvolvimento (Java e Node locais)
 
 Pré-requisitos: JDK 21, Node 22+, Docker Desktop.
 
 ```bash
-# 1. Infraestrutura (LLM: Ollama para Windows com `ollama pull qwen3.5:4b`)
+# 1. Infraestrutura
 docker compose up -d rabbitmq
 
 # 2. Backend (na pasta backend/)
-cp .env.example .env                              # ajuste OLLAMA_MODEL etc. se quiser
+cp .env.example .env                              # preencha GEMINI_API_KEY
 ./mvnw package                                    # compila e roda os testes
 java -jar worker/target/worker-0.0.1-SNAPSHOT.jar
 java -jar gateway/target/gateway-0.0.1-SNAPSHOT.jar
@@ -126,7 +133,8 @@ cd frontend && npm run lint
 1. **Worker desligado:** `docker compose stop worker`, envie uma pergunta (ela fica "pensando").
    No painel do RabbitMQ, `perguntas.queue` mostra 1 mensagem. `docker compose start worker`
    e a resposta chega na tela.
-2. **LLM fora do ar:** feche o Ollama (ícone da bandeja → Quit) e envie uma pergunta. Nos logs
+2. **LLM fora do ar:** desligue o Wi-Fi (ou ponha uma `GEMINI_API_KEY` inválida e recrie o
+   Worker com `docker compose up -d worker`) e envie uma pergunta. Nos logs
    (`docker compose logs -f worker`) aparecem 3 tentativas com 2 s de intervalo. A tela mostra a
    mensagem de erro e a pergunta vai para `perguntas.dlq`.
 3. **Vários Workers:** `docker compose up -d --scale worker=3` e envie várias perguntas (de
@@ -161,8 +169,12 @@ cd frontend && npm run lint
   `app.tutor`) separa três casos. Saudações e agradecimentos recebem resposta curta e natural.
   Dúvidas de Computação (incluindo a matemática do curso) recebem explicação didática:
   intuição, definição, exemplo e resumo. Assuntos fora do tema recebem um aviso educado de que
-  ele só é tutor de Computação. O prompt traz exemplos de cada caso, porque eles deixam um modelo
-  pequeno como o `qwen3.5:4b` bem mais consistente.
+  ele só é tutor de Computação. O prompt traz exemplos de cada caso, porque eles deixam o modelo
+  mais consistente (foram ajustados com o `qwen3.5:4b`, um modelo pequeno, e valem também para o Gemini).
+- **Gemini em vez de LLM local:** o `qwen3.5:4b` no Ollama ficou pesado demais para um notebook
+  comum. O Worker passou a usar a API gratuita do Gemini por padrão. Como o acesso é pelo
+  `ChatClient` do Spring AI, a troca foi só de dependência e configuração: o código do Worker não
+  mudou, e o Ollama continua disponível com `LLM_PROVIDER=ollama`.
 - **Estado em memória:** usuários cadastrados e histórico ficam em memória (reiniciar o Gateway
   apaga). Com mais de uma instância do Gateway seria preciso um broker de eventos entre elas
   (ex.: uma fila por instância). Fora do escopo do trabalho.

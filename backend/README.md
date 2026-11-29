@@ -27,12 +27,18 @@ java -jar gateway/target/gateway-0.0.1-SNAPSHOT.jar
 O RabbitMQ (e, se quiser, o Ollama) sobe pelo `docker-compose.yml` da raiz. As instruções
 completas estão no [README principal](../README.md).
 
-## LLM (Ollama)
+## LLM (Gemini ou Ollama)
 
-O Worker usa um modelo local no Ollama: `OLLAMA_BASE_URL` e `OLLAMA_MODEL` (padrão `qwen3.5:4b`,
-com `LLM_THINKING=false`). Baixe o modelo antes com `ollama pull` (ou use
-`OLLAMA_PULL_STRATEGY=when_missing`). O Worker sobe mesmo com o Ollama fora do ar; nesse caso as
-perguntas recebem a resposta de erro após as tentativas.
+`LLM_PROVIDER` escolhe o provedor (vira `spring.ai.model.chat`):
+
+- **`google-genai` (padrão):** API do Gemini. Defina `GEMINI_API_KEY` (gratuita em
+  https://aistudio.google.com/apikey) e, se quiser, `GEMINI_MODEL` (padrão `gemini-3.5-flash`) e
+  `GEMINI_THINKING_BUDGET` (padrão `0`, sem thinking). Sem a chave o Worker não inicia e o log
+  mostra `Incomplete Google GenAI configuration`.
+- **`ollama`:** modelo local. `OLLAMA_BASE_URL` e `OLLAMA_MODEL` (padrão `qwen3.5:4b`, com
+  `LLM_THINKING=false`). Baixe o modelo antes com `ollama pull` (ou use
+  `OLLAMA_PULL_STRATEGY=when_missing`). O Worker sobe mesmo com o Ollama fora do ar; nesse caso as
+  perguntas recebem a resposta de erro após as tentativas.
 
 Retry: `LLM_RETRY_MAX_ATTEMPTS` (3) e `LLM_RETRY_BACKOFF_MS` (2000). Teto de tokens por resposta:
-`LLM_MAX_TOKENS` (2048).
+`GEMINI_MAX_TOKENS` (8192) no Gemini e `LLM_MAX_TOKENS` (2048) no Ollama.

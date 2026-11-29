@@ -1,5 +1,6 @@
-# Sistema completo (LLM = Ollama instalado no Windows, GPU):  docker compose up -d --build
-# Sem Ollama instalado (Ollama em Docker, CPU, lento):        COMPOSE_OLLAMA_URL=http://ollama:11434 docker compose --profile ollama up -d --build
+# Sistema completo (LLM = Gemini; GEMINI_API_KEY no .env da raiz): docker compose up -d --build
+# LLM local no Ollama do Windows (GPU):                     LLM_PROVIDER=ollama no .env e docker compose up -d --build
+# Ollama em Docker (CPU, lento):                            LLM_PROVIDER=ollama COMPOSE_OLLAMA_URL=http://ollama:11434 docker compose --profile ollama up -d --build
 # Só a infraestrutura (dev):                                   docker compose up -d rabbitmq
 #
 # Variáveis podem ser definidas num arquivo .env na raiz (mesmo formato de backend/.env.example).
@@ -24,7 +25,7 @@ services:
       timeout: 5s
       retries: 10
 
-  # Alternativa ao Ollama do Windows: LLM em Docker (só CPU). Ative com --profile ollama.
+  # Só com LLM_PROVIDER=ollama, sem Ollama no Windows: LLM em Docker (só CPU). Ative com --profile ollama.
   ollama:
     image: ollama/ollama:latest
     container_name: tutoria-ollama
@@ -47,7 +48,12 @@ services:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_USER:-app}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-app}
-      # Padrão: Ollama instalado no Windows (GPU). Ollama em Docker: COMPOSE_OLLAMA_URL=http://ollama:11434
+      # LLM padrão: Gemini (API gratuita do Google). A chave vem do .env da raiz.
+      LLM_PROVIDER: ${LLM_PROVIDER:-google-genai}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
+      GEMINI_THINKING_BUDGET: ${GEMINI_THINKING_BUDGET-0}
+      # Com LLM_PROVIDER=ollama: Ollama instalado no Windows (GPU). Ollama em Docker: COMPOSE_OLLAMA_URL=http://ollama:11434
       OLLAMA_BASE_URL: ${COMPOSE_OLLAMA_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
       LLM_THINKING: ${LLM_THINKING:-false}

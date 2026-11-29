@@ -29,7 +29,12 @@
             <artifactId>spring-retry</artifactId>
         </dependency>
 
-        <!-- Spring AI com LLM local via Ollama -->
+        <!-- Spring AI: Gemini (API do Google, padrão) ou LLM local via Ollama.
+             O provedor ativo é escolhido por spring.ai.model.chat (LLM_PROVIDER). -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-google-genai</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-model-ollama</artifactId>

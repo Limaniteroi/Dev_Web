@@ -8,8 +8,9 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.stereotype.Component;
 
 /**
- * Chamada à LLM local (Ollama) via Spring AI. O {@link ChatClient} abstrai as requisições HTTP
- * ao provedor da mesma forma que o Spring Data abstrai o banco de dados.
+ * Chamada à LLM via Spring AI. O {@link ChatClient} abstrai as requisições HTTP ao provedor
+ * (Gemini ou Ollama, escolhido por {@code LLM_PROVIDER}) da mesma forma que o Spring Data abstrai
+ * o banco de dados: trocar de provedor não muda este código.
  */
 @Component
 public class SpringAiTutorLlm implements TutorLlm {
