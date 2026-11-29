@@ -51,8 +51,8 @@ services:
       # LLM padrão: Gemini (API gratuita do Google). A chave vem do .env da raiz.
       LLM_PROVIDER: ${LLM_PROVIDER:-google-genai}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
-      GEMINI_THINKING_BUDGET: ${GEMINI_THINKING_BUDGET-0}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_THINKING_BUDGET: ${GEMINI_THINKING_BUDGET-}
       # Com LLM_PROVIDER=ollama: Ollama instalado no Windows (GPU). Ollama em Docker: COMPOSE_OLLAMA_URL=http://ollama:11434
       OLLAMA_BASE_URL: ${COMPOSE_OLLAMA_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}

@@ -32,8 +32,8 @@ completas estão no [README principal](../README.md).
 `LLM_PROVIDER` escolhe o provedor (vira `spring.ai.model.chat`):
 
 - **`google-genai` (padrão):** API do Gemini. Defina `GEMINI_API_KEY` (gratuita em
-  https://aistudio.google.com/apikey) e, se quiser, `GEMINI_MODEL` (padrão `gemini-3.5-flash`) e
-  `GEMINI_THINKING_BUDGET` (padrão `0`, sem thinking). Sem a chave o Worker não inicia e o log
+  https://aistudio.google.com/apikey) e, se quiser, `GEMINI_MODEL` (padrão `gemini-3.5-flash-lite`) e
+  `GEMINI_THINKING_BUDGET` (padrão vazio = padrão do modelo; use `0` com o `gemini-3.5-flash`). Sem a chave o Worker não inicia e o log
   mostra `Incomplete Google GenAI configuration`.
 - **`ollama`:** modelo local. `OLLAMA_BASE_URL` e `OLLAMA_MODEL` (padrão `qwen3.5:4b`, com
   `LLM_THINKING=false`). Baixe o modelo antes com `ollama pull` (ou use

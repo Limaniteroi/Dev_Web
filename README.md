@@ -72,17 +72,17 @@ docker compose up -d --build
 Abra **http://127.0.0.1:3000** e entre com `aluno` / `senha123` (ou crie uma conta).
 Painel do RabbitMQ: http://127.0.0.1:15672 (`app` / `app`).
 
-**LLM padrão: Gemini (`gemini-3.5-flash`)**, via `spring-ai-starter-model-google-genai`. Roda em
-qualquer notebook, porque o modelo fica nos servidores do Google: uma resposta leva poucos
-segundos. O raciocínio prévio (*thinking*) vem desligado (`GEMINI_THINKING_BUDGET=0`) para
-responder mais rápido. O plano gratuito tem limite de requisições por minuto e por dia (veja em
+**LLM padrão: Gemini (`gemini-3.5-flash-lite`)**, via `spring-ai-starter-model-google-genai`. Roda em
+qualquer notebook, porque o modelo fica nos servidores do Google: uma resposta leva de 1 a 3
+segundos. O `flash-lite` substituiu o `gemini-3.5-flash`, que no plano gratuito variava de 1 s a
+mais de 80 s por resposta. O plano gratuito tem limite de requisições por minuto e por dia (veja em
 AI Studio). Se ele estourar, o Worker tenta de novo e, se ainda falhar, avisa o usuário.
 
 Variações (definidas no `.env` da raiz):
 
 | Situação | Configuração | Observação |
 |---|---|---|
-| Outro modelo do Gemini | `GEMINI_MODEL=gemini-3.1-flash-lite` (ou outro listado no AI Studio) | Alguns modelos (`*-pro`, `gemini-3.5-flash-lite`) não aceitam `thinkingBudget=0`: use `GEMINI_THINKING_BUDGET=` (vazio) |
+| Outro modelo do Gemini | `GEMINI_MODEL=gemini-3.5-flash` (ou outro listado no AI Studio) | Com o `gemini-3.5-flash`, use `GEMINI_THINKING_BUDGET=0` para desligar o raciocínio prévio. Os `*-pro` e o `flash-lite` não aceitam `0`: deixe vazio |
 | LLM local, sem internet (Ollama no Windows, GPU) | `LLM_PROVIDER=ollama` e `ollama pull qwen3.5:4b` | ~40 s por resposta numa RX 570; pesado para notebook |
 | Ollama em Docker (só CPU) | `LLM_PROVIDER=ollama`, `COMPOSE_OLLAMA_URL=http://ollama:11434`, rodar com `--profile ollama` e `docker compose exec ollama ollama pull qwen3.5:2b` | use `OLLAMA_MODEL=qwen3.5:2b` |
 

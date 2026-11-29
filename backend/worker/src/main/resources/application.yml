@@ -35,13 +35,14 @@ spring:
       # Chave gratuita gerada em https://aistudio.google.com/apikey (modo Gemini Developer API)
       api-key: ${GEMINI_API_KEY:}
       chat.options:
-        model: ${GEMINI_MODEL:gemini-3.5-flash}
+        # flash-lite: respostas em 1-3 s. O gemini-3.5-flash no plano gratuito variava de 1 s a 80+ s.
+        model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
         temperature: 0.3
         # Inclui os tokens de "thinking" do Gemini 2.5+, por isso é maior que o do Ollama
         max-output-tokens: ${GEMINI_MAX_TOKENS:8192}
-        # 0 desliga o raciocínio prévio do gemini-3.5-flash (respostas mais rápidas).
-        # Vazio = padrão do modelo (necessário em modelos que não aceitam 0, ex.: *-pro)
-        thinking-budget: ${GEMINI_THINKING_BUDGET:0}
+        # Vazio = padrão do modelo (o flash-lite e os *-pro não aceitam 0).
+        # Com GEMINI_MODEL=gemini-3.5-flash, use 0 para desligar o raciocínio prévio.
+        thinking-budget: ${GEMINI_THINKING_BUDGET:}
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       # never: o Worker sobe mesmo com o Ollama fora do ar (a falha vira retry + resposta de erro,
